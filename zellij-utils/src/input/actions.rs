@@ -127,6 +127,8 @@ pub enum Action {
     ClearScreen,
     /// Dumps the screen to a file
     DumpScreen(String, bool),
+    /// Dumps a specific pane to a file
+    DumpPane(PaneId, String, bool), // PaneId, file path, full scrollback
     /// Dumps
     DumpLayout,
     /// Scroll up in focus pane.
@@ -335,6 +337,20 @@ impl Action {
                 path.as_os_str().to_string_lossy().into(),
                 full,
             )]),
+            CliAction::DumpPane { pane_id, path, full } => {
+                let parsed_pane_id = PaneId::from_str(&pane_id);
+                match parsed_pane_id {
+                    Ok(parsed_pane_id) => Ok(vec![Action::DumpPane(
+                        parsed_pane_id,
+                        path.as_os_str().to_string_lossy().into(),
+                        full,
+                    )]),
+                    Err(_e) => Err(format!(
+                        "Malformed pane id: {}, expecting either a bare integer (eg. 1), a terminal pane id (eg. terminal_1) or a plugin pane id (eg. plugin_1)",
+                        pane_id
+                    )),
+                }
+            },
             CliAction::DumpLayout => Ok(vec![Action::DumpLayout]),
             CliAction::EditScrollback => Ok(vec![Action::EditScrollback]),
             CliAction::ScrollUp => Ok(vec![Action::ScrollUp]),

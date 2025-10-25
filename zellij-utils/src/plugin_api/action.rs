@@ -1269,6 +1269,7 @@ impl TryFrom<Action> for ProtobufAction {
             | Action::Deny
             | Action::Copy
             | Action::DumpLayout
+            | Action::DumpPane(..)
             | Action::CliPipe { .. }
             | Action::ListClients
             | Action::StackPanes(..)

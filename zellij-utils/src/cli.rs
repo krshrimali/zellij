@@ -555,6 +555,17 @@ pub enum CliAction {
         #[clap(short, long, value_parser, default_value("false"), takes_value(false))]
         full: bool,
     },
+    /// Dump a specific pane to a file
+    DumpPane {
+        /// Pane id to dump (eg. 1, terminal_1, plugin_1)
+        pane_id: String,
+
+        path: PathBuf,
+
+        /// Dump the pane with full scrollback
+        #[clap(short, long, value_parser, default_value("false"), takes_value(false))]
+        full: bool,
+    },
     /// Dump current layout to stdout
     DumpLayout,
     /// Open the pane scrollback in your default editor

@@ -184,6 +184,7 @@ pub enum ScreenInstruction {
     Exit,
     ClearScreen(ClientId),
     DumpScreen(String, ClientId, bool),
+    DumpPane(PaneId, String, bool), // PaneId, file path, full scrollback
     DumpLayout(Option<PathBuf>, ClientId), // PathBuf is the default configured
     // shell
     DumpLayoutToPlugin(PluginId),
@@ -487,6 +488,7 @@ impl From<&ScreenInstruction> for ScreenContext {
             ScreenInstruction::Exit => ScreenContext::Exit,
             ScreenInstruction::ClearScreen(..) => ScreenContext::ClearScreen,
             ScreenInstruction::DumpScreen(..) => ScreenContext::DumpScreen,
+            ScreenInstruction::DumpPane(..) => ScreenContext::DumpPane,
             ScreenInstruction::DumpLayout(..) => ScreenContext::DumpLayout,
             ScreenInstruction::DumpLayoutToPlugin(..) => ScreenContext::DumpLayoutToPlugin,
             ScreenInstruction::EditScrollback(..) => ScreenContext::EditScrollback,
@@ -3771,6 +3773,23 @@ pub(crate) fn screen_thread_main(
                     ),
                     ?
                 );
+                screen.render(None)?;
+                screen.unblock_input()?;
+            },
+            ScreenInstruction::DumpPane(pane_id, file, full) => {
+                let err_context = || format!("Failed to dump pane {:?}", pane_id);
+                let mut found_pane = false;
+                for tab in screen.tabs.values_mut() {
+                    if tab.get_all_pane_ids().contains(&pane_id) {
+                        tab.dump_terminal_screen(Some(file.to_string()), pane_id, full)
+                            .with_context(err_context)?;
+                        found_pane = true;
+                        break;
+                    }
+                }
+                if !found_pane {
+                    log::error!("Pane with id {:?} not found", pane_id);
+                }
                 screen.render(None)?;
                 screen.unblock_input()?;
             },
