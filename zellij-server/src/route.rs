@@ -181,6 +181,11 @@ pub(crate) fn route_action(
                 .send_to_screen(ScreenInstruction::DumpScreen(val, client_id, full))
                 .with_context(err_context)?;
         },
+        Action::DumpPane(pane_id, val, full) => {
+            senders
+                .send_to_screen(ScreenInstruction::DumpPane(pane_id.into(), val, full))
+                .with_context(err_context)?;
+        },
         Action::DumpLayout => {
             let default_shell = match default_shell {
                 Some(TerminalAction::RunCommand(run_command)) => Some(run_command.command),

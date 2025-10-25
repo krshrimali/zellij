@@ -258,6 +258,7 @@ pub enum ScreenContext {
     Exit,
     ClearScreen,
     DumpScreen,
+    DumpPane,
     DumpLayout,
     EditScrollback,
     ScrollUp,

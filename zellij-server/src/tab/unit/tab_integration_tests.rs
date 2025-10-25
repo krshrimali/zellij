@@ -1269,6 +1269,114 @@ fn dump_screen() {
 }
 
 #[test]
+fn dump_pane_by_id() {
+    let size = Size {
+        cols: 121,
+        rows: 20,
+    };
+    let client_id = 1;
+    let mut tab = create_new_tab(size, ModeInfo::default());
+    let map = Arc::new(Mutex::new(HashMap::new()));
+    tab.os_api = Box::new(FakeInputOutput {
+        file_dumps: map.clone(),
+        ..Default::default()
+    });
+    let new_pane_id = PaneId::Terminal(2);
+    tab.new_pane(
+        new_pane_id,
+        None,
+        None,
+        false,
+        true,
+        NewPanePlacement::default(),
+        Some(client_id),
+    )
+    .unwrap();
+    tab.handle_pty_bytes(2, Vec::from("pane content".as_bytes()))
+        .unwrap();
+    let file = "/tmp/dump-pane-test.sh";
+    tab.dump_terminal_screen(Some(file.to_string()), new_pane_id, false)
+        .unwrap();
+    assert_eq!(
+        map.lock().unwrap().get(file).unwrap(),
+        "pane content",
+        "specific pane was dumped properly"
+    );
+}
+
+#[test]
+fn dump_pane_by_id_with_full_scrollback() {
+    let size = Size {
+        cols: 121,
+        rows: 20,
+    };
+    let client_id = 1;
+    let mut tab = create_new_tab(size, ModeInfo::default());
+    let map = Arc::new(Mutex::new(HashMap::new()));
+    tab.os_api = Box::new(FakeInputOutput {
+        file_dumps: map.clone(),
+        ..Default::default()
+    });
+    let new_pane_id = PaneId::Terminal(2);
+    tab.new_pane(
+        new_pane_id,
+        None,
+        None,
+        false,
+        true,
+        NewPanePlacement::default(),
+        Some(client_id),
+    )
+    .unwrap();
+    tab.handle_pty_bytes(2, Vec::from("scrollback content".as_bytes()))
+        .unwrap();
+    let file = "/tmp/dump-pane-full-test.sh";
+    tab.dump_terminal_screen(Some(file.to_string()), new_pane_id, true)
+        .unwrap();
+    assert_eq!(
+        map.lock().unwrap().get(file).unwrap(),
+        "scrollback content",
+        "specific pane was dumped with full scrollback"
+    );
+}
+
+#[test]
+fn dump_nonexistent_pane() {
+    let size = Size {
+        cols: 121,
+        rows: 20,
+    };
+    let client_id = 1;
+    let mut tab = create_new_tab(size, ModeInfo::default());
+    let map = Arc::new(Mutex::new(HashMap::new()));
+    tab.os_api = Box::new(FakeInputOutput {
+        file_dumps: map.clone(),
+        ..Default::default()
+    });
+    let new_pane_id = PaneId::Terminal(2);
+    tab.new_pane(
+        new_pane_id,
+        None,
+        None,
+        false,
+        true,
+        NewPanePlacement::default(),
+        Some(client_id),
+    )
+    .unwrap();
+    let file = "/tmp/dump-nonexistent-pane.sh";
+    let nonexistent_pane_id = PaneId::Terminal(999);
+    // This should not panic, but should simply not write anything
+    tab.dump_terminal_screen(Some(file.to_string()), nonexistent_pane_id, false)
+        .unwrap();
+    // File should not exist since pane doesn't exist
+    assert!(
+        map.lock().unwrap().get(file).is_none(),
+        "nonexistent pane should not create a dump file"
+    );
+}
+
+#[test]
 fn clear_screen() {
     let size = Size {
         cols: 121,
